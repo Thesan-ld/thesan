@@ -46,3 +46,11 @@
         @apply focus:border-gray-100;
     }
 }
+/* Keep the same typographic hierarchy on narrow screens without oversized headings. */
+@media (max-width: 767px) {
+    h1 { font-size: clamp(2rem, 8vw, 3rem); line-height: 1.12; overflow-wrap: anywhere; }
+    h2 { font-size: clamp(1.8rem, 7vw, 2.5rem); line-height: 1.2; overflow-wrap: anywhere; }
+    h3 { overflow-wrap: anywhere; }
+    p, a { overflow-wrap: anywhere; }
+    input, textarea { min-width: 0; }
+}

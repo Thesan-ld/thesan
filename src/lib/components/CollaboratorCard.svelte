@@ -101,4 +101,8 @@
     p {
         @apply text-sm text-neutral-500 group-hover:text-neutral-400;
     }
+
+    .img-wrap { flex-shrink: 0; }
+    .content-wrap { min-width: 0; overflow-wrap: anywhere; }
+
 </style>

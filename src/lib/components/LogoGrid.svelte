@@ -10,7 +10,7 @@
     <ul class="grid">
         {#each data.logos as logo (logo._id)}
         <li>
-            <img src={logo.url} alt={logo.originalFilename} />
+            <img loading="lazy" src={logo.url} alt={logo.originalFilename} />
         </li>
         {/each}
     </ul>
@@ -43,9 +43,11 @@
         object-fit: contain;
     }
 
-    @media (max-width: 450px) {
+    @media (max-width: 767px) {
         .grid {
             --columns: 2;
+            --grid-gap: 1.25rem;
         }
+        li { margin-block: .5rem; }
     }
 </style>

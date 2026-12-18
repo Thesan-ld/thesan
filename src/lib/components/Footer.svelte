@@ -60,4 +60,13 @@
         @apply pb-8 px-4;
     }
 
+
+    @media (max-width: 767px) {
+        footer { margin: 3rem 1rem 0; }
+        footer nav { flex-wrap: wrap; gap: .5rem 1.25rem; margin-block: 1.25rem; }
+        footer nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 16px; }
+        nav a:not(:last-child)::after { content: none; }
+        footer section { flex-direction: column; gap: .75rem; text-align: center; }
+    }
+
 </style>
