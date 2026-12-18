@@ -126,17 +126,34 @@
         position: relative;
     }
 
-    @media (max-width: 500px) {
+    @media (max-width: 767px) {
         section {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
+            padding-inline: 1rem;
         }
         
+        section.hasImage { grid-template-columns: minmax(0, 1fr); }
+
         .content {
             margin-inline-start: 0;
+            min-width: 0;
         }
 
         figure {
             margin-inline-start: 0;
+            order: -1;
+            max-width: 100%;
         }
+
+        figure img, .portrait img {
+            position: relative;
+            height: auto;
+            width: 100%;
+            max-height: 65vh;
+            object-fit: contain;
+            z-index: auto;
+        }
+
+        .portrait figure { max-height: none; }
     }
 </style>

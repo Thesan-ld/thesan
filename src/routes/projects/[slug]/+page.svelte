@@ -95,6 +95,15 @@
 	.collaborators {
 		--max-size: 300px;
 		@apply grid gap-x-8 gap-y-4;
-		grid-template-columns: repeat(auto-fill, minmax(var(--max-size), 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--max-size)), 1fr));
 	}
+
+    @media (max-width: 767px) {
+        .details { margin: 1rem; padding: 1.25rem 1rem; }
+        .metadata { gap: .75rem; }
+        .metadata p { margin: .25rem 0; }
+        .content { margin-bottom: 2rem; overflow-wrap: anywhere; }
+        .collaborators { grid-template-columns: minmax(0, 1fr); gap: .75rem; }
+    }
+
 </style>

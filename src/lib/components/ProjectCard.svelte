@@ -56,4 +56,11 @@
             opacity: 1;
         }
     }
+
+    @media (max-width: 767px) {
+        a { min-width: 0; }
+        img { width: 100%; max-width: 100%; }
+        span { opacity: 1; transform: none; left: .5rem; right: .5rem; bottom: .5rem; padding: .45rem .65rem; font-size: .95rem; overflow-wrap: anywhere; }
+    }
+
 </style>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
     import type * as Schema from '$lib/sanitySchema'
     export let images: (Schema.SanityImageAsset | undefined)[] = []
 
@@ -9,46 +10,76 @@
 	$: shouldMoveFromLeft = !(previousIndex === currentIndex - 1
 		|| (currentIndex === 0 && previousIndex === images.length - 1));
 	const incrementIndex = () => {
+		if (images.length < 2) return;
 		previousIndex = currentIndex;
 		currentIndex = currentIndex === images.length - 1 ? 0 : currentIndex + 1;
 	};
 	const decrementIndex = () => {
+		if (images.length < 2) return;
 		previousIndex = currentIndex;
 		currentIndex = currentIndex === 0 ? images.length - 1 : currentIndex - 1;
 	};
 
-	const intervalLength = 5000
-	let interval = setInterval(() => {
-	    incrementIndex()
-	}, intervalLength)
+	const intervalLength = 5000;
+	let interval: ReturnType<typeof setInterval> | undefined;
 
 	function resetInterval() {
-	    clearInterval(interval)
-	    interval = setInterval(() => incrementIndex(), intervalLength)
+		clearInterval(interval);
+		interval = setInterval(() => {
+			if (window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)').matches) {
+				incrementIndex();
+			}
+		}, intervalLength);
 	}
+
+	let touchStart: { x: number; y: number } | undefined;
+	function handleTouchStart(event: TouchEvent) {
+		if (event.touches.length !== 1) { touchStart = undefined; return; }
+		touchStart = { x: event.touches[0].clientX, y: event.touches[0].clientY };
+	}
+	function handleTouchEnd(event: TouchEvent) {
+		const start = touchStart;
+		touchStart = undefined;
+		if (!start || event.changedTouches.length !== 1 || event.touches.length) return;
+		const dx = event.changedTouches[0].clientX - start.x;
+		const dy = event.changedTouches[0].clientY - start.y;
+		if (Math.abs(dx) < 45 || Math.abs(dx) < 1.5 * Math.abs(dy)) return;
+		if (images?.length < 2) return;
+		if (event.cancelable) event.preventDefault();
+		if (dx < 0) incrementIndex(); else decrementIndex();
+		resetInterval();
+	}
+	function handleTouchCancel() { touchStart = undefined; }
+
+	onMount(() => {
+		resetInterval();
+		return () => clearInterval(interval);
+	});
 </script>
 
 <section>
 	{#if images?.length > 1}
 		<button
 			class="step-btn"
+			type="button"
 			on:click={() => {
 				decrementIndex();
 				resetInterval();
 			}}>
 			<div class="text-wrapper">
 				<span>Previous</span>
+				<span class="mobile-arrow" aria-hidden="true">‹</span>
 			</div>
 			<div class="img-wrapper">
 				<img src={images[backwardIndex]?.url} alt="" />
 			</div>
 		</button>
 	{/if}
-	<ul class="stage">
+	<ul class="stage" on:touchstart|passive={handleTouchStart} on:touchend|nonpassive={handleTouchEnd} on:touchcancel={handleTouchCancel}>
 		{#each images || [] as image, index ((image?._id || '-') + index)}
-			<li class:active={currentIndex == index} class:fromLeft={shouldMoveFromLeft}>
+			<li class:active={currentIndex == index} aria-hidden={currentIndex !== index} inert={currentIndex !== index ? true : undefined} class:fromLeft={shouldMoveFromLeft}>
                 <figure>
-                    <img src={image?.url} alt="" class:portrait={image?.metadata?.dimensions?.aspectRatio && image.metadata.dimensions.aspectRatio < 1} />
+                    <img src={image?.url} alt="" loading={index === currentIndex ? 'eager' : 'lazy'} class:portrait={image?.metadata?.dimensions?.aspectRatio && image.metadata.dimensions.aspectRatio < 1} />
                 </figure>
 			</li>
 		{/each}
@@ -56,6 +87,7 @@
 	{#if images?.length > 1}
 		<button
 			class="step-btn"
+			type="button"
 			on:click={() => {
 				incrementIndex();
 				resetInterval();
@@ -63,17 +95,21 @@
 		>
 			<div class="text-wrapper">
 				<span>Next</span>
+				<span class="mobile-arrow" aria-hidden="true">›</span>
 			</div>
 			<div class="img-wrapper">
 				<img src={images[forwardIndex]?.url} alt="" />
 			</div>
 		</button>
 	{/if}
-	<ul class="dots" aria-hidden="true">
+	<ul class="dots" aria-label="Choose slide">
 		{#each images || [] as image, index ((image?._id || '-') + index)}
 			<li>
 				<button
 					class:active={index === currentIndex}
+					type="button"
+					aria-label={`Show slide ${index + 1}`}
+					aria-current={index === currentIndex ? 'true' : undefined}
 					on:click={() => {
 						currentIndex = index;
 						resetInterval();
@@ -269,19 +305,83 @@
 		@apply bg-slate-200 border-slate-200;
 	}
 
-	@media (max-width: 450px) {
-		.step-btn {
-			width: 100px;
-			font-size: 1.75rem;
-			--swing: 8deg;
+	.mobile-arrow { display: none; }
+
+	@media (prefers-reduced-motion: reduce) {
+		.stage li.active { animation: none; }
+	}
+
+	@media (max-width: 767px) {
+		section {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			gap: .5rem;
+			block-size: auto;
+			padding: 90px 1rem .75rem;
+			background: #171717;
 		}
 
-		.text-wrapper span {
-			transform: translateX(-50%) rotate(90deg) translateY(-75%);
+		.stage {
+			grid-column: 1 / -1;
+			grid-row: 1;
+			touch-action: pan-y pinch-zoom;
+			block-size: auto;
+			min-width: 0;
 		}
 
-		.step-btn:last-of-type .text-wrapper span {
-			transform: translateX(50%) rotate(-90deg) translateY(-75%);
+		.stage li.active {
+			position: relative;
+			display: block;
+			min-block-size: 0;
+			block-size: auto;
+			aspect-ratio: 4 / 3;
+			width: 100%;
 		}
+
+		.stage li:not(.active) { display: none; }
+		.stage li img { object-fit: contain; }
+		.step-btn, button.step-btn:last-of-type {
+			position: relative;
+			inset: auto;
+			width: 44px;
+			height: 44px;
+			background: #292929;
+			border-radius: 50%;
+			text-shadow: none;
+			font-size: 1.8rem;
+			grid-row: 2;
+			justify-self: start;
+		}
+
+		button.step-btn:last-of-type { justify-self: end; grid-column: 2; }
+		.step-btn .img-wrapper { display: none; }
+
+		.step-btn .text-wrapper, .step-btn:last-of-type .text-wrapper {
+			place-content: center;
+			transform: none;
+		}
+
+		.text-wrapper span:not(.mobile-arrow) { @apply sr-only; }
+		.text-wrapper .mobile-arrow, .step-btn:last-of-type .text-wrapper .mobile-arrow {
+			display: block;
+			transform: none;
+			line-height: 1;
+		}
+
+		.dots {
+			position: static;
+			grid-column: 1 / -1;
+			flex-wrap: wrap;
+			gap: 0;
+		}
+
+		.dots button {
+			width: 24px;
+			height: 24px;
+			border: 7px solid #171717;
+			background: #64748b;
+		}
+
+		.dots button.active { border-color: #171717; background: #e2e8f0; }
 	}
 </style>

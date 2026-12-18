@@ -82,4 +82,13 @@
         width: var(--size);
         height: var(--size);
     }
+
+    input:not([type=hidden]), textarea { width: 100%; min-width: 0; }
+    textarea { min-height: 120px; resize: vertical; }
+    @media (max-width: 767px) {
+        section { width: 100%; padding: 1.25rem 1rem; margin-bottom: 2rem; }
+        label { grid-template-columns: minmax(0, 1fr); gap: .4rem; }
+        input:not([type=hidden]), textarea, button[type="submit"] { min-height: 44px; }
+    }
+
 </style>

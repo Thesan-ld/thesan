@@ -69,7 +69,7 @@
                 <span class="sr-only">Search projects</span>
                 <img src="/search-icon.svg" alt="" />
             </label>
-            <input type="search" name="search" placeholder={`Search ${offsetProjects?.length || 'all'}${categoryParam ? (' ' + categoryParam) : ''} projects`}
+            <input type="search" id="search" name="search" placeholder={`Search ${offsetProjects?.length || 'all'}${categoryParam ? (' ' + categoryParam) : ''} projects`}
                 on:input={(event) => {
                     searchTerm = event.currentTarget.value
                     if (!searchTerm) searchParams?.delete('search')
@@ -200,8 +200,21 @@
     
     .project-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
         grid-auto-rows: 200px;
         grid-gap: 1rem;
     }
+
+    .controls, .search-wrap input { min-width: 0; }
+    @media (max-width: 767px) {
+        .controls { align-items: stretch; }
+        .search-wrap { max-width: none; min-height: 44px; }
+        .categories-wrapper { margin-block: 1rem; }
+        .categories a { min-height: 44px; }
+        .project-grid { margin-inline: 1rem; grid-template-columns: minmax(0, 1fr); grid-auto-rows: clamp(200px, 65vw, 370px); gap: .75rem; }
+    }
+    @media (min-width: 600px) and (max-width: 767px) {
+        .project-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 220px; }
+    }
+
 </style>

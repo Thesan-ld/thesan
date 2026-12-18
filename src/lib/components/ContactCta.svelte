@@ -80,4 +80,13 @@
             grid-template-columns: 1fr;
         }
     }
+
+    @media (max-width: 767px) {
+        section { grid-template-columns: minmax(0, 1fr); margin: 3rem 1rem; }
+        .glass { padding: 1.25rem; margin: 0; }
+        h2 { font-size: clamp(1.8rem, 7vw, 2.5rem); }
+        .img-wrapper { margin: 0; aspect-ratio: 16 / 9; height: auto; z-index: auto; order: -1; }
+        a { min-height: 44px; }
+    }
+
 </style>
