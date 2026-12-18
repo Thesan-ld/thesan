@@ -28,7 +28,7 @@
 	function resetInterval() {
 		clearInterval(interval);
 		interval = setInterval(() => {
-			if (window.matchMedia('(min-width: 768px) and (prefers-reduced-motion: no-preference)').matches) {
+			if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches && !touchPeek && !advancing && !touchStart) {
 				incrementIndex();
 			}
 		}, intervalLength);
@@ -62,6 +62,7 @@
 		if (event.pointerType !== 'touch' || !window.matchMedia('(max-width: 767px)').matches || advancing) return;
 		clearTimeout(peekTimer);
 		touchPeek = direction;
+		resetInterval();
 	}
 
 	function finishPeek(event: PointerEvent) {
@@ -371,17 +372,21 @@
 		section {
 			display: grid;
 			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-			gap: .5rem;
-			block-size: auto;
-			padding: 90px 1rem .75rem;
+			grid-template-rows: minmax(0, 1fr);
+			gap: 0;
+			block-size: 100vh;
+			block-size: 100svh;
+			padding: 0;
 			background: #171717;
+			overflow: hidden;
 		}
 
 		.stage {
 			grid-column: 1 / -1;
 			grid-row: 1;
 			touch-action: pan-y pinch-zoom;
-			block-size: auto;
+			block-size: 100%;
+			min-block-size: 0;
 			min-width: 0;
 		}
 
@@ -389,15 +394,16 @@
 			position: relative;
 			display: block;
 			min-block-size: 0;
-			block-size: auto;
-			aspect-ratio: 4 / 3;
+			block-size: 100%;
+			aspect-ratio: auto;
 			width: 100%;
 		}
 
 		.stage li:not(.active) { display: none; }
 		.stage li img { object-fit: contain; }
-		.stage li > :global(a img) { width: 100%; object-fit: contain; }
-		.stage li > :global(a span) { opacity: 1; transform: none; }
+		.stage li > :global(a img) { width: 100%; object-fit: cover; }
+		.stage li.portrait > :global(a img) { object-fit: contain; }
+		.stage li > :global(a span) { opacity: 1; transform: none; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
 		/* Keep the original unfilled labels and diagonal adjacent-image reveal. */
 		.step-btn, button.step-btn:last-of-type {
 			position: relative;
@@ -473,21 +479,45 @@
 			outline-offset: -2px;
 		}
 
+		/* Match the desktop's small outlined circles; keep the cluster compact. */
 		.dots {
-			position: static;
-			grid-column: 1 / -1;
+			position: absolute;
+			bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+			left: 50%;
+			transform: translateX(-50%);
+			width: 33.333%;
+			z-index: 4;
 			flex-wrap: wrap;
 			gap: 0;
+			align-items: center;
 		}
+
+		.dots li { flex: 0 0 clamp(12px, 4vw, 18px); }
 
 		.dots button {
-			width: 24px;
-			height: 24px;
-			border: 7px solid #171717;
-			background: #64748b;
+			display: grid;
+			place-items: center;
+			width: 100%;
+			height: 32px;
+			border: none;
+			background: transparent;
+			border-radius: 0;
 		}
 
-		.dots button.active { border-color: #171717; background: #e2e8f0; }
+		.dots button::after {
+			content: '';
+			display: block;
+			width: clamp(8px, 2.5vw, 11px);
+			height: clamp(8px, 2.5vw, 11px);
+			border: 1px solid #94a3b8;
+			background: #18181b;
+			border-radius: 50%;
+		}
+
+		.dots button.active, .dots button:hover { background: transparent; border: none; }
+		.dots button.active::after { background: #e2e8f0; border-color: #e2e8f0; }
+		.dots button:focus-visible { outline: 1px solid #e2e8f0; outline-offset: -1px; }
+
 	}
 	@media (max-width: 767px) and (hover: hover) and (pointer: fine) {
 		.step-btn:hover .img-wrapper { clip-path: polygon(0 0, 100% 100%, 0 100%); }
