@@ -53,9 +53,51 @@
 	}
 	function handleTouchCancel() { touchStart = undefined; }
 
+	// A touch has no hover state: reveal the edge on press, then advance on release.
+	let touchPeek: 'previous' | 'next' | undefined;
+	let peekTimer: ReturnType<typeof setTimeout> | undefined;
+	let advancing = false;
+
+	function beginPeek(event: PointerEvent, direction: 'previous' | 'next') {
+		if (event.pointerType !== 'touch' || !window.matchMedia('(max-width: 767px)').matches || advancing) return;
+		clearTimeout(peekTimer);
+		touchPeek = direction;
+	}
+
+	function finishPeek(event: PointerEvent) {
+		if (event.pointerType !== 'touch' || !touchPeek || advancing) return;
+		clearTimeout(peekTimer);
+		// A release outside the button may not produce a click.
+		peekTimer = setTimeout(() => { touchPeek = undefined; }, 450);
+	}
+
+	function cancelPeek() {
+		clearTimeout(peekTimer);
+		touchPeek = undefined;
+		advancing = false;
+	}
+
+	function step(direction: 'previous' | 'next') {
+		if (advancing) return;
+		const advance = () => {
+			cancelPeek();
+			if (direction === 'previous') decrementIndex();
+			else incrementIndex();
+			resetInterval();
+		};
+		if (touchPeek === direction) {
+			clearTimeout(peekTimer);
+			advancing = true;
+			// Briefly preserve the diagonal reveal even on a quick tap.
+			peekTimer = setTimeout(advance, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
+		} else {
+			advance();
+		}
+	}
+
 	onMount(() => {
 		resetInterval();
-		return () => clearInterval(interval);
+		return () => { clearInterval(interval); clearTimeout(peekTimer); };
 	});
 </script>
 
@@ -64,10 +106,11 @@
 		<button
 			class="step-btn"
 			type="button"
-			on:click={() => {
-				decrementIndex();
-				resetInterval();
-			}}>
+			class:peeking={touchPeek === 'previous'}
+			on:pointerdown={(event) => beginPeek(event, 'previous')}
+			on:pointerup={finishPeek}
+			on:pointercancel={cancelPeek}
+			on:click={() => step('previous')}>
 			<div class="text-wrapper">
 				<span>Previous</span>
 			</div>
@@ -97,10 +140,11 @@
 		<button
 			class="step-btn"
 			type="button"
-			on:click={() => {
-				incrementIndex();
-				resetInterval();
-			}}
+			class:peeking={touchPeek === 'next'}
+			on:pointerdown={(event) => beginPeek(event, 'next')}
+			on:pointerup={finishPeek}
+			on:pointercancel={cancelPeek}
+			on:click={() => step('next')}
 		>
 			<div class="text-wrapper">
 				<span>Next</span>
@@ -354,32 +398,36 @@
 		.stage li img { object-fit: contain; }
 		.stage li > :global(a img) { width: 100%; object-fit: contain; }
 		.stage li > :global(a span) { opacity: 1; transform: none; }
-		/* Restore THESAN's vertical edge labels on touch screens. */
+		/* Keep the original unfilled labels and diagonal adjacent-image reveal. */
 		.step-btn, button.step-btn:last-of-type {
 			position: relative;
 			inset: auto;
 			grid-row: 1;
 			grid-column: 1 / -1;
-			align-self: center;
+			align-self: stretch;
 			justify-self: start;
 			z-index: 2;
-			width: 44px;
-			height: 112px;
-			background: linear-gradient(90deg, rgba(0,0,0,.72), rgba(0,0,0,.12));
-			border-radius: 0 8px 8px 0;
+			width: clamp(44px, 15vw, 112px);
+			height: auto;
+			background: transparent;
+			border: none;
+			border-radius: 0;
 			color: #f4f4f5;
-			font-size: 1rem;
-			font-weight: 300;
-			text-shadow: 0 1px 4px #000, 0 0 2px #000;
+			font-size: clamp(1rem, 4vw, 1.5rem);
+			font-weight: 200;
+			text-shadow: 0 1px 3px #000, 0 0 2px #000;
+			--swing: 8deg;
+			touch-action: pan-y pinch-zoom;
 		}
 
-		button.step-btn:last-of-type {
-			justify-self: end;
-			background: linear-gradient(-90deg, rgba(0,0,0,.72), rgba(0,0,0,.12));
-			border-radius: 8px 0 0 8px;
-		}
+		button.step-btn:last-of-type { justify-self: end; }
 
-		.step-btn .img-wrapper { display: none; }
+		.step-btn .img-wrapper {
+			display: block;
+			z-index: 0;
+			inset: 0;
+			pointer-events: none;
+		}
 
 		.step-btn .text-wrapper,
 		.step-btn:hover .text-wrapper,
@@ -387,6 +435,8 @@
 		.step-btn:last-of-type:hover .text-wrapper {
 			place-content: center;
 			transform: none;
+			z-index: 1;
+			pointer-events: none;
 		}
 
 		.text-wrapper span,
@@ -398,6 +448,25 @@
 		}
 
 		.step-btn:last-of-type .text-wrapper span { transform: rotate(180deg); }
+
+		/* Ignore sticky synthesized hover on touch devices. */
+		.step-btn:hover .img-wrapper { clip-path: polygon(0 0, 0 100%, 0 100%); }
+		.step-btn:last-of-type:hover .img-wrapper { clip-path: polygon(100% 0, 100% 100%, 100% 100%); }
+
+		.step-btn.peeking .img-wrapper,
+		.step-btn:focus-visible .img-wrapper {
+			clip-path: polygon(0 0, 100% 100%, 0 100%);
+		}
+
+		.step-btn:last-of-type.peeking .img-wrapper,
+		.step-btn:last-of-type:focus-visible .img-wrapper {
+			clip-path: polygon(100% 0, 100% 100%, 0 100%);
+		}
+
+		.step-btn.peeking .text-wrapper,
+		.step-btn:focus-visible .text-wrapper { transform: rotate(calc(-1 * var(--swing))); }
+		.step-btn:last-of-type.peeking .text-wrapper,
+		.step-btn:last-of-type:focus-visible .text-wrapper { transform: rotate(var(--swing)); }
 
 		.step-btn:focus-visible {
 			outline: 2px solid #f4f4f5;
@@ -419,5 +488,15 @@
 		}
 
 		.dots button.active { border-color: #171717; background: #e2e8f0; }
+	}
+	@media (max-width: 767px) and (hover: hover) and (pointer: fine) {
+		.step-btn:hover .img-wrapper { clip-path: polygon(0 0, 100% 100%, 0 100%); }
+		.step-btn:last-of-type:hover .img-wrapper { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+		.step-btn:hover .text-wrapper { transform: rotate(calc(-1 * var(--swing))); }
+		.step-btn:last-of-type:hover .text-wrapper { transform: rotate(var(--swing)); }
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.step-btn .img-wrapper, .step-btn .text-wrapper { transition: none; }
 	}
 </style>
