@@ -68,7 +68,6 @@
 			}}>
 			<div class="text-wrapper">
 				<span>Previous</span>
-				<span class="mobile-arrow" aria-hidden="true">‹</span>
 			</div>
 			<div class="img-wrapper">
 				<img src={images[backwardIndex]?.url} alt="" />
@@ -95,7 +94,6 @@
 		>
 			<div class="text-wrapper">
 				<span>Next</span>
-				<span class="mobile-arrow" aria-hidden="true">›</span>
 			</div>
 			<div class="img-wrapper">
 				<img src={images[forwardIndex]?.url} alt="" />
@@ -305,8 +303,6 @@
 		@apply bg-slate-200 border-slate-200;
 	}
 
-	.mobile-arrow { display: none; }
-
 	@media (prefers-reduced-motion: reduce) {
 		.stage li.active { animation: none; }
 	}
@@ -340,32 +336,54 @@
 
 		.stage li:not(.active) { display: none; }
 		.stage li img { object-fit: contain; }
+		/* Restore THESAN's vertical edge labels on touch screens. */
 		.step-btn, button.step-btn:last-of-type {
 			position: relative;
 			inset: auto;
-			width: 44px;
-			height: 44px;
-			background: #292929;
-			border-radius: 50%;
-			text-shadow: none;
-			font-size: 1.8rem;
-			grid-row: 2;
+			grid-row: 1;
+			grid-column: 1 / -1;
+			align-self: center;
 			justify-self: start;
+			z-index: 2;
+			width: 44px;
+			height: 112px;
+			background: linear-gradient(90deg, rgba(0,0,0,.72), rgba(0,0,0,.12));
+			border-radius: 0 8px 8px 0;
+			color: #f4f4f5;
+			font-size: 1rem;
+			font-weight: 300;
+			text-shadow: 0 1px 4px #000, 0 0 2px #000;
 		}
 
-		button.step-btn:last-of-type { justify-self: end; grid-column: 2; }
+		button.step-btn:last-of-type {
+			justify-self: end;
+			background: linear-gradient(-90deg, rgba(0,0,0,.72), rgba(0,0,0,.12));
+			border-radius: 8px 0 0 8px;
+		}
+
 		.step-btn .img-wrapper { display: none; }
 
-		.step-btn .text-wrapper, .step-btn:last-of-type .text-wrapper {
+		.step-btn .text-wrapper,
+		.step-btn:hover .text-wrapper,
+		.step-btn:last-of-type .text-wrapper,
+		.step-btn:last-of-type:hover .text-wrapper {
 			place-content: center;
 			transform: none;
 		}
 
-		.text-wrapper span:not(.mobile-arrow) { @apply sr-only; }
-		.text-wrapper .mobile-arrow, .step-btn:last-of-type .text-wrapper .mobile-arrow {
-			display: block;
+		.text-wrapper span,
+		.step-btn:last-of-type .text-wrapper span {
+			writing-mode: vertical-rl;
+			text-orientation: mixed;
 			transform: none;
 			line-height: 1;
+		}
+
+		.step-btn:last-of-type .text-wrapper span { transform: rotate(180deg); }
+
+		.step-btn:focus-visible {
+			outline: 2px solid #f4f4f5;
+			outline-offset: -2px;
 		}
 
 		.dots {
