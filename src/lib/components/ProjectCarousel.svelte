@@ -129,6 +129,13 @@
 			>
 				{#if project._type === 'project'}	
 				<ProjectCard {project} />
+				{:else if index === 0}
+				<figure class="opening-graphic">
+					<div class="opening-art"
+						style={`--opening-image: url("${project.image.url}"); --opening-ratio: ${project.image.metadata?.dimensions?.aspectRatio || 1.644};`}>
+						<img src={project.image.url} alt="" loading={index === currentIndex ? 'eager' : 'lazy'} />
+					</div>
+				</figure>
 				{:else}
 				<figure>
 					<img src={project.image.url} alt="" loading={index === currentIndex ? 'eager' : 'lazy'} />
@@ -401,6 +408,62 @@
 
 		.stage li:not(.active) { display: none; }
 		.stage li img { object-fit: contain; }
+
+		/* Extend the opening graphic's own edge colors instead of letterboxing it.
+		   The source image and its typography remain at their native proportions. */
+		.stage li > figure.opening-graphic {
+			display: grid;
+			place-items: center;
+			width: 100%;
+			height: 100%;
+			margin: 0;
+			overflow: hidden;
+		}
+
+		.opening-art {
+			position: relative;
+			width: min(100%, calc(100vh * var(--opening-ratio)));
+			width: min(100%, calc(100svh * var(--opening-ratio)));
+			aspect-ratio: var(--opening-ratio);
+		}
+
+		.opening-art::before,
+		.opening-art::after {
+			content: '';
+			position: absolute;
+			left: 0;
+			right: 0;
+			height: 2px;
+			background-image: var(--opening-image);
+			background-size: 100% auto;
+			background-repeat: no-repeat;
+			transform: scaleY(-600);
+			pointer-events: none;
+		}
+
+		.opening-art::before {
+			top: 3px;
+			background-position: center -3px;
+			transform-origin: center top;
+		}
+
+		.opening-art::after {
+			bottom: 3px;
+			background-position: center calc(100% + 3px);
+			transform-origin: center bottom;
+		}
+
+		.stage li .opening-art img {
+			position: absolute;
+			inset: 0;
+			width: 100%;
+			height: 100%;
+			z-index: 1;
+			object-fit: contain;
+			-webkit-mask-image: linear-gradient(to bottom, transparent, #000 3px, #000 calc(100% - 3px), transparent);
+			mask-image: linear-gradient(to bottom, transparent, #000 3px, #000 calc(100% - 3px), transparent);
+		}
+
 		.stage li > :global(a img) { width: 100%; object-fit: cover; }
 		.stage li.portrait > :global(a img) { object-fit: contain; }
 		.stage li > :global(a span) { opacity: 1; transform: none; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
